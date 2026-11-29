@@ -1,0 +1,49 @@
+name: Vertretungsplan aktualisieren
+
+on:
+  schedule:
+    # Zeiten in UTC (Berlin = UTC+1 im Winter, UTC+2 im Sommer)
+    - cron: "*/15 5-15 * * 1-5"   # Schultage tagsüber alle 15 Minuten
+    - cron: "0 16-21 * * 0-5"     # abends stündlich (Plan für morgen), auch sonntags
+  workflow_dispatch: {}           # manuell über "Run workflow"
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Plan abrufen
+        env:
+          SP24_SCHULNUMMER: ${{ secrets.SP24_SCHULNUMMER }}
+          SP24_BENUTZER: ${{ secrets.SP24_BENUTZER }}
+          SP24_PASSWORT: ${{ secrets.SP24_PASSWORT }}
+          KLASSEN: ${{ vars.KLASSEN }}
+        run: python scripts/fetch.py
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

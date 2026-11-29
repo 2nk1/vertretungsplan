@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Vertretungsplan AEG</title>
+<style>
+  :root {
+    --bg: #f4f1ea; --card: #fffdf8; --ink: #1d1b16; --muted: #6f6a5e;
+    --line: #e3ddd0; --accent: #1f5f8b; --change: #fff1c7; --change-ink: #7a5300;
+    --cancel: #fde2df; --cancel-ink: #9b2a1c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15171a; --card: #1e2126; --ink: #ecebe6; --muted: #9a9890;
+      --line: #2d3138; --accent: #7cb7e0; --change: #3a3117; --change-ink: #f3cf73;
+      --cancel: #3d1f1c; --cancel-ink: #f2a197;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { padding: 20px 16px 8px; max-width: 1000px; margin: 0 auto; }
+  h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.01em; }
+  .meta { color: var(--muted); font-size: .85rem; margin-top: 2px; }
+  main { max-width: 1000px; margin: 0 auto; padding: 8px 16px 40px; }
+  .tabs { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 12px; }
+  .tabs button { border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    padding: 8px 14px; border-radius: 999px; font: inherit; font-size: .9rem; cursor: pointer; white-space: nowrap; }
+  .tabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
+  .toolbar { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .9rem; margin-bottom: 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .card h2 { margin: 0; padding: 12px 16px; font-size: 1.15rem; border-bottom: 1px solid var(--line);
+    display: flex; justify-content: space-between; align-items: baseline; }
+  .badge { font-size: .78rem; font-weight: 500; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  td.nr { width: 2.6em; text-align: center; font-weight: 700; color: var(--muted); }
+  td.nr small { display: block; font-weight: 400; font-size: .7rem; }
+  .ae { background: var(--change); color: var(--change-ink); border-radius: 4px; padding: 0 4px; font-weight: 600; }
+  tr.ausfall td { background: var(--cancel); }
+  tr.ausfall .fach { color: var(--cancel-ink); font-weight: 700; }
+  .fach { font-weight: 600; }
+  .sub { color: var(--muted); font-size: .88rem; }
+  .info { font-size: .85rem; margin-top: 2px; }
+  tr.ausfall .info { color: var(--cancel-ink); }
+  .empty { padding: 18px 16px; color: var(--muted); }
+  .zusatz { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; margin-top: 14px; font-size: .9rem; }
+  .zusatz h3 { margin: 0 0 6px; font-size: .95rem; }
+  .klassenliste { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .klassenliste span { border: 1px solid var(--line); background: var(--card); padding: 3px 10px; border-radius: 6px; font-family: ui-monospace, monospace; }
+  .error { background: var(--cancel); color: var(--cancel-ink); padding: 12px 16px; border-radius: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Vertretungsplan AEG Neubrandenburg</h1>
+  <div class="meta" id="meta">Lade …</div>
+</header>
+<main>
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <label class="toolbar"><input type="checkbox" id="nurAe"> Nur Änderungen anzeigen</label>
+  <div id="content"></div>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let DATA = null, aktiv = 0;
+
+function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+function istAe(s) { return s.ausfall || s.fach_ae || s.lehrer_ae || s.raum_ae || s.info; }
+
+function zelle(wert, ae) { return ae ? `<span class="ae">${esc(wert || "—")}</span>` : esc(wert); }
+
+function karte(name, stunden, nurAe) {
+  if (!stunden) return `<section class="card"><h2>${esc(name)}</h2><div class="empty">Klasse nicht im Plan gefunden.</div></section>`;
+  const liste = nurAe ? stunden.filter(istAe) : stunden;
+  const anz = stunden.filter(istAe).length;
+  const rows = liste.map(s => `
+    <tr class="${s.ausfall ? "ausfall" : ""}">
+      <td class="nr">${esc(s.stunde)}<small>${esc(s.beginn)}</small></td>
+      <td>
+        <div class="fach">${s.ausfall ? "Ausfall" : zelle(s.fach, s.fach_ae)}${s.ausfall && s.fach !== "---" ? " · " + esc(s.fach) : ""}</div>
+        ${s.ausfall ? "" : `<div class="sub">${zelle(s.lehrer, s.lehrer_ae)}${s.raum || s.raum_ae ? " · Raum " + zelle(s.raum, s.raum_ae) : ""}</div>`}
+        ${s.info ? `<div class="info">${esc(s.info)}</div>` : ""}
+      </td>
+    </tr>`).join("");
+  const body = liste.length ? `<table>${rows}</table>` : `<div class="empty">${nurAe ? "Keine Änderungen 🎉" : "Kein Unterricht eingetragen."}</div>`;
+  return `<section class="card"><h2>${esc(name)}<span class="badge">${anz ? anz + " Änderung" + (anz > 1 ? "en" : "") : "keine Änderungen"}</span></h2>${body}</section>`;
+}
+
+function render() {
+  const tage = DATA.tage;
+  $("#tabs").innerHTML = tage.map((t, i) =>
+    `<button role="tab" aria-selected="${i === aktiv}" data-i="${i}">${esc(t.datum.replace(/, (\d+)\. (\w+) \d{4}/, ", $1. $2") || t.iso || "Aktuell")}</button>`).join("");
+  $("#tabs").querySelectorAll("button").forEach(b => b.onclick = () => { aktiv = +b.dataset.i; render(); });
+
+  if (!DATA.gewaehlt.length) {
+    $("#content").innerHTML = `<div class="zusatz"><h3>Noch keine Klassen ausgewählt</h3>
+      Trage im GitHub-Repo unter <b>Settings → Secrets and variables → Actions → Variables</b> die Variable
+      <code>KLASSEN</code> ein, z. B. <code>7a,10b</code>. Diese Klassen gibt es im Plan:
+      <div class="klassenliste">${DATA.alle_klassen.map(k => `<span>${esc(k)}</span>`).join("")}</div></div>`;
+    return;
+  }
+  const tag = tage[aktiv];
+  if (!tag) { $("#content").innerHTML = `<div class="empty">Zurzeit ist kein Plan veröffentlicht.</div>`; return; }
+  const nurAe = $("#nurAe").checked;
+  const finde = (n) => Object.entries(tag.klassen).find(([k]) => k.toLowerCase() === n.toLowerCase())?.[1];
+  let html = `<div class="grid">${DATA.gewaehlt.map(k => karte(k, finde(k), nurAe)).join("")}</div>`;
+  if (tag.zusatzinfo?.length) html += `<div class="zusatz"><h3>Zusatzinformationen</h3>${tag.zusatzinfo.map(esc).join("<br>")}</div>`;
+  $("#content").innerHTML = html;
+}
+
+$("#nurAe").checked = load("nurAe") === "1";
+$("#nurAe").onchange = () => { store("nurAe", $("#nurAe").checked ? "1" : "0"); render(); };
+
+fetch("data.json?t=" + Date.now()).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
+  DATA = d;
+  const stand = d.tage[0]?.stand;
+  $("#meta").textContent = `Abgerufen: ${new Date(d.abgerufen).toLocaleString("de-DE", {dateStyle: "short", timeStyle: "short"})}` + (stand ? ` · Plan-Stand: ${stand}` : "");
+  // Tab für heute bzw. nächsten Schultag vorwählen
+  const heute = new Date().toLocaleDateString("sv-SE", {timeZone: "Europe/Berlin"});
+  const idx = d.tage.findIndex(t => t.iso && t.iso >= heute);
+  aktiv = idx >= 0 ? idx : 0;
+  render();
+}).catch(e => {
+  $("#meta").textContent = "";
+  $("#content").innerHTML = `<div class="error">Plan konnte nicht geladen werden (${esc(e.message)}). Läuft die GitHub Action schon?</div>`;
+});
+</script>
+</body>
+</html>

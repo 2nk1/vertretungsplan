@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<VpMobil><Kopf><planart>K</planart><zeitstempel>29.11.2026, 18:05</zeitstempel><DatumPlan>Montag, 30. November 2026</DatumPlan></Kopf>
+<Klassen>
+<Kl><Kurz>7a</Kurz><Pl>
+<Std><St>1</St><Beginn>07:30</Beginn><Ende>08:15</Ende><Fa>MA</Fa><Le>Mül</Le><Ra>104</Ra><Nr>1</Nr><If></If></Std>
+<Std><St>2</St><Beginn>08:25</Beginn><Ende>09:10</Ende><Fa FaAe="FaGeaendert">---</Fa><Le LeAe="LeGeaendert"></Le><Ra RaAe="RaGeaendert"></Ra><Nr>2</Nr><If>DE Sch fällt aus</If></Std>
+<Std><St>3</St><Beginn>09:30</Beginn><Ende>10:15</Ende><Fa>EN</Fa><Le LeAe="LeGeaendert">Kra</Le><Ra RaAe="RaGeaendert">210</Ra><Nr>3</Nr><If>für Ber</If></Std>
+</Pl></Kl>
+<Kl><Kurz>10b</Kurz><Pl><Std><St>1</St><Beginn>07:30</Beginn><Ende>08:15</Ende><Fa>BIO</Fa><Le>Hof</Le><Ra>301</Ra><Nr>1</Nr><If></If></Std></Pl></Kl>
+<Kl><Kurz>5c</Kurz><Pl></Pl></Kl>
+</Klassen><ZusatzInfo><ZiZeile>Elternabend Kl. 7 am Donnerstag</ZiZeile></ZusatzInfo></VpMobil>
