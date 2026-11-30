@@ -121,6 +121,7 @@ $("#nurAe").onchange = () => { store("nurAe", $("#nurAe").checked ? "1" : "0"); 
 
 fetch("data.json?t=" + Date.now()).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
   DATA = d;
+  if (d.fehler) throw new Error(d.fehler);
   const stand = d.tage[0]?.stand;
   $("#meta").textContent = `Abgerufen: ${new Date(d.abgerufen).toLocaleString("de-DE", {dateStyle: "short", timeStyle: "short"})}` + (stand ? ` · Plan-Stand: ${stand}` : "");
   // Tab für heute bzw. nächsten Schultag vorwählen
@@ -130,7 +131,7 @@ fetch("data.json?t=" + Date.now()).then(r => { if (!r.ok) throw new Error(r.stat
   render();
 }).catch(e => {
   $("#meta").textContent = "";
-  $("#content").innerHTML = `<div class="error">Plan konnte nicht geladen werden (${esc(e.message)}). Läuft die GitHub Action schon?</div>`;
+  $("#content").innerHTML = `<div class="error">Plan konnte nicht geladen werden: ${esc(e.message)}</div>`;
 });
 </script>
 </body>

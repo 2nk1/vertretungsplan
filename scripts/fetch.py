@@ -88,8 +88,16 @@ def fetch(sn, user, pw, filename):
         if e.code == 404:
             return None
         if e.code == 401:
-            sys.exit("Login fehlgeschlagen (401) – Schulnummer, Benutzer oder Passwort prüfen.")
+            raise PermissionError("Login fehlgeschlagen (401) – Schulnummer, Benutzer oder Passwort prüfen.")
         raise
+
+
+def fehler(msg):
+    """Fehler in data.json schreiben, damit die Seite ihn anzeigt."""
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(json.dumps({"fehler": msg, "abgerufen": dt.datetime.now(TZ).isoformat(timespec="minutes"),
+                               "gewaehlt": [], "alle_klassen": [], "tage": []}, ensure_ascii=False), encoding="utf-8")
+    sys.exit(msg)
 
 
 def main():
@@ -98,7 +106,7 @@ def main():
     pw = os.environ.get("SP24_PASSWORT", "")
     klassen = [k.strip() for k in os.environ.get("KLASSEN", "").split(",") if k.strip()]
     if not sn or not pw:
-        sys.exit("SP24_SCHULNUMMER und SP24_PASSWORT müssen gesetzt sein.")
+        fehler("Zugangsdaten fehlen: Secrets SP24_SCHULNUMMER und SP24_PASSWORT im Repo eintragen.")
 
     heute = dt.datetime.now(TZ).date()
     tage, alle_klassen = [], set()
@@ -134,4 +142,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except PermissionError as e:
+        fehler(str(e))
+    except Exception as e:  # Netzwerk, XML usw.
+        fehler(f"Abruf fehlgeschlagen: {e}")

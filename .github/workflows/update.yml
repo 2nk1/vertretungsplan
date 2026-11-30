@@ -25,13 +25,15 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
       - name: Plan abrufen
+        id: abruf
+        continue-on-error: true   # Seite trotzdem veröffentlichen, sie zeigt dann den Fehler
         env:
           SP24_SCHULNUMMER: ${{ secrets.SP24_SCHULNUMMER }}
           SP24_BENUTZER: ${{ secrets.SP24_BENUTZER }}
