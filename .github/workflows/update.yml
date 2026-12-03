@@ -1,38 +1,23 @@
-name: Vertretungsplan aktualisieren
+name: Vertretungsplan jetzt aktualisieren
 
+# Einmaliger Abruf: bei Änderungen am Code oder manuell über "Run workflow".
 on:
-  schedule:
-    # Zeiten in UTC (Berlin = UTC+1 im Winter, UTC+2 im Sommer)
-    - cron: "15,30,45 4-5 * * 1-5"  # Schultage morgens alle 15 Min. (deckt 6-7 Uhr Winter- und Sommerzeit ab)
-    - cron: "0 4-21 * * 0-5"        # sonst stündlich, Sonntag bis Freitag
-  workflow_dispatch: {}           # manuell über "Run workflow"
+  workflow_dispatch: {}
   push:
     branches: [main]
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
+  contents: write
 
 jobs:
-  build-deploy:
+  einmal:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
-
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-
       - name: Plan abrufen
-        id: abruf
         continue-on-error: true   # Seite trotzdem veröffentlichen, sie zeigt dann den Fehler
         env:
           SP24_SCHULNUMMER: ${{ secrets.SP24_SCHULNUMMER }}
@@ -40,12 +25,7 @@ jobs:
           SP24_PASSWORT: ${{ secrets.SP24_PASSWORT }}
           KLASSEN: ${{ vars.KLASSEN }}
         run: python scripts/fetch.py
-
-      - uses: actions/configure-pages@v5
-
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Veröffentlichen
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/publish.sh

@@ -1,0 +1,40 @@
+name: Vertretungsplan (Tagesschleife)
+
+# Startet früh morgens mehrfach, falls GitHub einzelne Starts verschluckt.
+# Es läuft immer nur eine Schleife gleichzeitig (concurrency), weitere warten bzw. beenden sich.
+on:
+  schedule:
+    - cron: "47 0 * * 0-5"
+    - cron: "17 1 * * 0-5"
+    - cron: "47 1 * * 0-5"
+    - cron: "17 2 * * 0-5"
+    - cron: "47 2 * * 0-5"
+    - cron: "17 3 * * 0-5"
+    - cron: "23 8,13,18 * * 0-5"   # Sicherheitsnetz tagsüber
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: tagesschleife
+  cancel-in-progress: false
+
+jobs:
+  loop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Schleife
+        env:
+          SP24_SCHULNUMMER: ${{ secrets.SP24_SCHULNUMMER }}
+          SP24_BENUTZER: ${{ secrets.SP24_BENUTZER }}
+          SP24_PASSWORT: ${{ secrets.SP24_PASSWORT }}
+          KLASSEN: ${{ vars.KLASSEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/loop.py
